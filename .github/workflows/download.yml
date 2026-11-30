@@ -4,6 +4,9 @@ name: Download DDTank2 5.9 from Yandex
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   download:
     runs-on: ubuntu-latest
