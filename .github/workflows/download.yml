@@ -1,0 +1,39 @@
+name: Download DDTank2 5.9 from Yandex
+
+# 触发方式：在 GitHub 仓库 Actions 页面手动点 Run workflow
+on:
+  workflow_dispatch:
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 1. 获取 Yandex 直链并下载
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, urllib.parse
+          key = "https://disk.yandex.ru/d/T8MoBmSSAvgXhg"
+          api = "https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key=" + urllib.parse.quote(key)
+          with urllib.request.urlopen(api, timeout=60) as r:
+              href = json.load(r)["href"]
+          print("直链已获取，开始下载 1.23 GB ...")
+          urllib.request.urlretrieve(href, "DDTank2_5.9.rar")
+          print("下载完成")
+          PY
+          ls -lh DDTank2_5.9.rar
+
+      - name: 2. 校验 SHA256
+        run: |
+          echo "b704c954572a548d8bd5575e0f18efc58a5a29dd0e69e57b894cc8c4e4b2e255  DDTank2_5.9.rar" | sha256sum -c -
+
+      - name: 3. 上传为 Release 资产（供国内下载）
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ddtank59
+          name: DDTank2 5.9 Full
+          body: |
+            DDTank2 5.9 server files (DataBase + Request + Resource + Server + Web)
+            Source: Yandex public share. SHA256: b704c954572a548d8bd5575e0f18efc58a5a29dd0e69e57b894cc8c4e4b2e255
+          files: DDTank2_5.9.rar
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
