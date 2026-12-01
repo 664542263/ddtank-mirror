@@ -1,0 +1,56 @@
+name: Download DDTank 5.9 MEGA packs
+
+# 触发方式：在 GitHub 仓库 Actions 页面手动点 Run workflow
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 1. 安装 megatools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq megatools
+          megadl --version | head -2
+
+      - name: 2. 下载 4 个 MEGA 分卷
+        run: |
+          mkdir -p out
+          set -o pipefail
+          declare -A LINKS=(
+            [DataBase]="https://mega.nz/file/dl8RRboA#APoLcxpRcxY5Sn5e2SdhfuRZtnx0rKQRQBDVARCiZNs"
+            [Emulador]="https://mega.nz/file/081z3KgA#vBM78n93uy-fDg7gOlqeQoEwcbZdhVjASE5ayHVDN20"
+            [Request]="https://mega.nz/file/tk9CXR6A#y-zZYg9PGbkviFydppjHKD7ZYCQbOvuCHEc-YFgxhn0"
+            [Flash]="https://mega.nz/file/QpsnUB6R#Vq0VxAdlwcdBBClZnUzxxHBglpUD76UmN-Tnb-0A6fg"
+          )
+          fail=0
+          for name in "${!LINKS[@]}"; do
+            echo "===== 下载 $name ====="
+            if megadl --path out "${LINKS[$name]}" 2>&1 | tail -20; then
+              echo "[OK] $name"
+            else
+              echo "[FAIL] $name"
+              fail=1
+            fi
+          done
+          echo "--- 下载结果 ---"
+          ls -lh out/ || true
+          du -sh out/ || true
+          exit $fail
+
+      - name: 3. 上传为 Release 资产
+        if: always()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ddtank59-mega
+          name: DDTank 5.9 MEGA packs
+          body: |
+            DDTank 5.9 split packs from original 2015 MEGA links.
+            Source: RaGEZONE original 5.9 thread.
+          files: out/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
